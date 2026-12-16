@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://xikmhnulxksadgvzajdk.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Prayer &amp; Fire · Invitación privada</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./receiver.js"></script>
+</head>
+<body><main>
+<p>Prayer &amp; Fire</p>
+<h1 id="title">Invitación a un grupo privado</h1>
+<p id="intro">Un administrador debe aprobar tu cuenta antes de que puedas entrar al grupo.</p>
+<form id="signin" hidden>
+<label for="email" id="email-label">Correo electrónico</label><input id="email" name="email" type="email" required autocomplete="username" maxlength="254">
+<label for="password" id="password-label">Contraseña</label><input id="password" name="password" type="password" required autocomplete="current-password" maxlength="1024">
+<button id="signin-label" type="submit">Iniciar sesión</button>
+</form>
+<button type="button" id="claim" hidden>Solicitar ingreso</button>
+<button type="button" id="switch" hidden>Cambiar de cuenta</button>
+<p role="status" aria-live="polite" id="status"></p>
+</main></body>
+</html>
