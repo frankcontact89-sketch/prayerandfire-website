@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://xikmhnulxksadgvzajdk.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Prayer &amp; Fire | Password recovery</title>
   <link rel="stylesheet" href="./recovery.css">
-  <script type="module" src="./recovery.mjs"></script>
+  <script type="module" src="./recovery-v2.mjs"></script>
 </head>
 <body>
   <main>
@@ -20,7 +20,14 @@
       <input id="email" type="email" autocomplete="email" required maxlength="254" />
       <button id="send" type="submit">Send recovery link</button>
     </form>
-    <button id="verify" type="button" hidden>Continue securely</button>
+    <button id="use-code" type="button" hidden>I have a recovery code</button>
+    <form id="code-form" hidden>
+      <label for="code-email" id="code-email-label">Email</label>
+      <input id="code-email" type="email" autocomplete="email" required maxlength="254" />
+      <label for="recovery-code" id="code-label">Recovery code</label>
+      <input id="recovery-code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" required />
+      <button id="verify-code" type="submit">Verify recovery code</button>
+    </form>
     <form id="reset" hidden>
       <label for="password" id="password-label">New password</label>
       <input id="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" />
@@ -34,3 +41,4 @@
   </main>
 </body>
 </html>
+
