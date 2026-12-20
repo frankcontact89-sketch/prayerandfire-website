@@ -23,6 +23,9 @@ for (const [id, i] of Object.entries({heading:0, "email-label":2, send:3, "passw
 
 let busy = false;
 let recoverySession = "";
+let verifiedIdentity = null;
+const u = lang === "es" ? ["Recuperar usuario", "Usuario: ", "Correo de acceso: ", "No se pudo consultar el nombre de usuario. Puedes iniciar sesión con tu correo."] : lang === "pt" ? ["Recuperar usuário", "Usuário: ", "E-mail de acesso: ", "Não foi possível consultar o nome de usuário. Você pode entrar com seu e-mail."] : ["Recover username", "Username: ", "Sign-in email: ", "Could not retrieve the username. You can sign in using your email."];
+$("find-user").textContent = u[0];
 let hash = "";
 const readLink = () => {
   const hadInput = !!(location.search || location.hash);
@@ -43,6 +46,7 @@ const show = (stage, description = "") => {
   $("request").hidden = stage !== "request";
   $("reset").hidden = stage !== "reset";
   $("code-form").hidden = stage !== "code";
+  $("find-user").hidden = stage !== "reset";
   $("use-code").hidden = !["request","reset","invalid"].includes(stage);
   $("again").hidden = stage !== "invalid" && stage !== "reset" && stage !== "code";
   $("description").textContent = description;
@@ -66,6 +70,7 @@ const api = (path, method, body, token) => fetch(expectedAuth + "/auth/v1/" + pa
 const release = () => {
   const token = recoverySession;
   recoverySession = "";
+  verifiedIdentity = null;
   // Only this temporary recovery session, never a global sign-out.
   if (token) void api("logout?scope=local", "POST", undefined, token).catch(() => {});
 };
@@ -120,6 +125,7 @@ if (!RECOVERY_ENABLED) {
     const email = data?.user?.email;
     if (typeof data?.access_token !== "string" || typeof email !== "string" || !email.includes("@")) { invalid(); return false; }
     recoverySession = data.access_token;
+    verifiedIdentity = {id: data.user.id, email};
     hash = "";
     const at = email.lastIndexOf("@");
     show("reset", t[8] + email.slice(0, 1) + "•••" + email.slice(at));
@@ -138,6 +144,28 @@ if (!RECOVERY_ENABLED) {
       if (await acceptRecovery(response)) $("password").focus();
     });
   };
+  $("find-user").onclick = () => void run($("find-user"), async () => {
+    if (!recoverySession) {
+      if (!hash) return invalid();
+      const verification = await api("verify", "POST", {type:"recovery", token_hash:hash});
+      if (verification.status >= 500 || verification.status === 429) return say(15);
+      if (!verification.ok) return invalid();
+      scrub();
+      if (!await acceptRecovery(verification)) return;
+    }
+    const identity = verifiedIdentity;
+    if (!identity || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(identity.id)) {
+      $("status").textContent = u[3]; return;
+    }
+    const url = new URL(expectedAuth + "/rest/v1/profiles");
+    url.searchParams.set("select","username");
+    url.searchParams.set("id","eq." + identity.id);
+    url.searchParams.set("limit","1");
+    const response = await fetch(url.href, {method:"GET", mode:"cors", credentials:"omit",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000),headers:{apikey:AUTH_PUBLISHABLE_KEY,Authorization:"Bearer " + recoverySession}});
+    const profiles = response.ok ? await response.json() : [];
+    const username = Array.isArray(profiles) && typeof profiles[0]?.username === "string" ? profiles[0].username : "";
+    $("status").textContent = (username ? u[1] + username : u[3]) + " · " + u[2] + identity.email;
+  });
   $("reset").onsubmit = event => {
     event.preventDefault();
     void run($("save"), async () => {
