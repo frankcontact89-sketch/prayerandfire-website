@@ -29,10 +29,15 @@ $("find-user").textContent = u[0];
 let hash = "";
 const readLink = () => {
   const hadInput = !!(location.search || location.hash);
+  // Recovery email links contain a fragment with token_hash and type=recovery.
+  // Accept only that exact security envelope (or the older token_hash-only form).
   const params = new URLSearchParams(location.hash.slice(1));
   const candidate = params.get("token_hash") ?? "";
-  const valid = !location.search && params.getAll("token_hash").length === 1 && [...params].length === 1 &&
-    /^[A-Za-z0-9_-]{32,256}$/.test(candidate);
+  const types = params.getAll("type");
+  const allowedKeys = [...params].every(([key]) => key === "token_hash" || key === "type");
+  const validType = types.length === 0 || (types.length === 1 && types[0] === "recovery");
+  const valid = !location.search && params.getAll("token_hash").length === 1 &&
+    allowedKeys && validType && /^[A-Za-z0-9_-]{32,256}$/.test(candidate);
   // A valid fragment must survive a browser reload until the user submits their new password.
   // It is never sent in HTTP URLs. Scrub it after verification and on rejection.
   if (hadInput && !valid) history.replaceState(null, "", location.pathname);
@@ -47,7 +52,7 @@ const show = (stage, description = "") => {
   $("reset").hidden = stage !== "reset";
   $("code-form").hidden = stage !== "code";
   $("find-user").hidden = stage !== "reset";
-  $("use-code").hidden = !["request","reset","invalid"].includes(stage);
+  $("use-code").hidden = true;
   $("again").hidden = stage !== "invalid" && stage !== "reset" && stage !== "code";
   $("description").textContent = description;
   $("heading").textContent = stage === "reset" ? t[7] : t[0];
@@ -74,7 +79,7 @@ const release = () => {
   // Only this temporary recovery session, never a global sign-out.
   if (token) void api("logout?scope=local", "POST", undefined, token).catch(() => {});
 };
-const invalid = () => { hash = ""; scrub(); release(); $("reset").reset(); show("invalid", f[4]); };
+const invalid = () => { hash = ""; scrub(); release(); $("reset").reset(); show("invalid", t[14]); };
 const codeForm = () => {
   hash = ""; scrub(); release(); $("reset").reset(); say(-1);
   $("code-email").value = $("email").value;
